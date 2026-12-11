@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/customer.gd" id="1_cust"]
+[ext_resource type="Texture2D" path="res://art/customer_mouse.png" id="2_mouse"]
+
+[node name="Customer" type="Sprite2D"]
+texture = ExtResource("2_mouse")
+offset = Vector2(0, -8)
+hframes = 2
+script = ExtResource("1_cust")

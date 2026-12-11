@@ -1,0 +1,5 @@
+# Godot's own cache folder (it rebuilds this by itself)
+.godot/
+# Exported games
+build/
+*.tmp

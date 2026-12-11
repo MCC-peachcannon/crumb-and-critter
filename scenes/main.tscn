@@ -1,0 +1,175 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Texture2D" path="res://art/background.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://art/oven.png" id="3_oven"]
+[ext_resource type="Texture2D" path="res://art/baker_bear.png" id="4_bear"]
+[ext_resource type="Texture2D" path="res://art/counter.png" id="5_counter"]
+[ext_resource type="Texture2D" path="res://art/croissant.png" id="6_croissant"]
+[ext_resource type="Texture2D" path="res://art/coin.png" id="7_coin"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("2_bg")
+centered = false
+
+[node name="Oven" type="Sprite2D" parent="."]
+position = Vector2(70, 230)
+texture = ExtResource("3_oven")
+offset = Vector2(0, -24)
+hframes = 3
+
+[node name="BarBack" type="ColorRect" parent="Oven"]
+offset_left = -16.0
+offset_top = -56.0
+offset_right = 16.0
+offset_bottom = -52.0
+color = Color(0.227, 0.141, 0.125, 1)
+
+[node name="BarFill" type="ColorRect" parent="Oven/BarBack"]
+offset_right = 32.0
+offset_bottom = 4.0
+color = Color(0.949, 0.769, 0.392, 1)
+
+[node name="Baker" type="Sprite2D" parent="."]
+position = Vector2(114, 230)
+texture = ExtResource("4_bear")
+offset = Vector2(0, -12)
+hframes = 4
+
+[node name="Zzz" type="Label" parent="Baker"]
+visible = false
+offset_left = 2.0
+offset_top = -32.0
+offset_right = 22.0
+offset_bottom = -20.0
+text = "z z"
+
+[node name="Counter" type="Sprite2D" parent="."]
+position = Vector2(250, 230)
+texture = ExtResource("5_counter")
+offset = Vector2(0, -20)
+
+[node name="ShelfSlots" type="Node2D" parent="Counter"]
+
+[node name="Slot1" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(-35, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Slot2" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(-21, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Slot3" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(-7, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Slot4" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(7, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Slot5" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(21, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Slot6" type="Sprite2D" parent="Counter/ShelfSlots"]
+position = Vector2(35, -46)
+texture = ExtResource("6_croissant")
+
+[node name="Customers" type="Node2D" parent="."]
+
+[node name="Effects" type="Node2D" parent="."]
+
+[node name="CounterSpot" type="Marker2D" parent="."]
+position = Vector2(262, 246)
+
+[node name="StreetEnd" type="Marker2D" parent="."]
+position = Vector2(500, 246)
+
+[node name="CustomerTimer" type="Timer" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="CoinBox" type="PanelContainer" parent="HUD"]
+offset_left = 6.0
+offset_top = 22.0
+offset_right = 86.0
+offset_bottom = 44.0
+
+[node name="HBox" type="HBoxContainer" parent="HUD/CoinBox"]
+layout_mode = 2
+
+[node name="CoinIcon" type="TextureRect" parent="HUD/CoinBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+texture = ExtResource("7_coin")
+stretch_mode = 3
+
+[node name="CoinLabel" type="Label" parent="HUD/CoinBox/HBox"]
+layout_mode = 2
+text = "0"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="UpgradeButton" type="Button" parent="HUD"]
+offset_left = 316.0
+offset_top = 22.0
+offset_right = 474.0
+offset_bottom = 50.0
+focus_mode = 0
+text = "Hotter Oven  Lv 0
+Cost: 15 coins"
+
+[node name="InfoLabel" type="Label" parent="HUD"]
+offset_left = 316.0
+offset_top = 52.0
+offset_right = 474.0
+offset_bottom = 64.0
+text = "1 croissant every 6.0s"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="HUD"]
+offset_left = 6.0
+offset_top = 252.0
+offset_right = 200.0
+offset_bottom = 266.0
+theme_override_colors/font_color = Color(0.965, 0.91, 0.784, 1)
+text = "Click the oven to help bake!"
+
+[node name="ResetButton" type="Button" parent="HUD"]
+offset_left = 424.0
+offset_top = 250.0
+offset_right = 474.0
+offset_bottom = 266.0
+focus_mode = 0
+text = "Reset"
+
+[node name="WelcomeBack" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 130.0
+offset_top = 70.0
+offset_right = 350.0
+offset_bottom = 170.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/WelcomeBack"]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="HUD/WelcomeBack/VBox"]
+layout_mode = 2
+text = "The Daily Crumb"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="HUD/WelcomeBack/VBox"]
+layout_mode = 2
+text = "You were away."
+horizontal_alignment = 1
+
+[node name="Collect" type="Button" parent="HUD/WelcomeBack/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Collect"

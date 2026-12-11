@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Balance" format=3]
+
+[ext_resource type="Script" path="res://scripts/balance.gd" id="1_bal"]
+
+[resource]
+script = ExtResource("1_bal")
+pastry_name = "Croissant"
+pastry_price = 5.0
+bake_seconds = 6.0
+shelf_capacity = 6
+customer_every_seconds = 1.5
+customer_walk_speed = 55.0
+upgrade_name = "Hotter Oven"
+upgrade_base_cost = 15.0
+upgrade_cost_growth = 1.15
+upgrade_speed_bonus = 0.2
+help_out_fraction = 0.15
+offline_max_hours = 8.0
+autosave_seconds = 30.0

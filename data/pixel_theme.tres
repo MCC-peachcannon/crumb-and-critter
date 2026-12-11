@@ -1,0 +1,57 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://fonts/Silkscreen-Regular.ttf" id="1_font"]
+[ext_resource type="Texture2D" path="res://art/ui_panel.png" id="2_panel"]
+[ext_resource type="Texture2D" path="res://art/ui_panel_hover.png" id="3_hover"]
+[ext_resource type="Texture2D" path="res://art/ui_panel_pressed.png" id="4_pressed"]
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+texture = ExtResource("2_panel")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = ExtResource("3_hover")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="pressed"]
+texture = ExtResource("4_pressed")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+content_margin_left = 6.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 8
+Button/colors/font_color = Color(0.227, 0.141, 0.125, 1)
+Button/colors/font_hover_color = Color(0.227, 0.141, 0.125, 1)
+Button/colors/font_pressed_color = Color(0.227, 0.141, 0.125, 1)
+Button/colors/font_focus_color = Color(0.227, 0.141, 0.125, 1)
+Button/colors/font_disabled_color = Color(0.55, 0.45, 0.42, 1)
+Button/styles/normal = SubResource("panel")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("pressed")
+Button/styles/disabled = SubResource("panel")
+Button/styles/focus = SubResource("empty")
+Label/colors/font_color = Color(0.227, 0.141, 0.125, 1)
+PanelContainer/styles/panel = SubResource("panel")
