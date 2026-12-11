@@ -2,15 +2,16 @@
 
 A cozy pixel-art idle bakery run by animals, made with [Godot 4.8](https://godotengine.org/download).
 
-This is the **first playable prototype**: one oven, one pastry (the croissant), coins, and one upgrade.
+This is the **first playable prototype**: one oven, one pastry (the croissant), coins, and one upgrade, in an isometric pixel-art view with the shop on the left and the kitchen on the right.
 
 ## How to play
 
-- The bear bakes croissants in the oven. Finished croissants go on the counter.
+- The bear bakes croissants in the oven. Finished croissants ride the conveyor belt to the counter.
 - Mouse customers walk in, buy a croissant for 5 coins, and leave.
 - **Click the oven** to help it bake faster.
 - Spend coins on **Hotter Oven** to bake faster for good.
 - If the counter is full, the oven stops and the bear naps. That means customers are the slow part.
+- The taped spots marked "Mixing" and "Decor" are where the next stations of the production line will go.
 - Close the game and come back later: the bakery keeps working for up to 8 hours and shows you what it earned.
 
 ## Open the project in Godot

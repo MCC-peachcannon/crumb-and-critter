@@ -11,21 +11,21 @@ func _ready() -> void:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = MOUSE_BUTTON_LEFT
 		ev.pressed = true
-		ev.position = Vector2(70, 210)
+		ev.position = Vector2(340, 160)
 		main._unhandled_input(ev)
 		await get_tree().create_timer(0.15).timeout
-	await get_tree().create_timer(5.0).timeout
-	_shot("1_playing")
+	await get_tree().create_timer(9.0).timeout
+	await _shot("1_playing")
 	GameState.coins += 100
 	GameState.coins_changed.emit(GameState.coins)
 	main.upgrade_button.pressed.emit()
 	await get_tree().create_timer(0.3).timeout
-	_shot("2_upgraded")
+	await _shot("2_upgraded")
 	print("coins=", GameState.coins, " level=", GameState.oven_level, " stock=", GameState.stock, " sold=", GameState.total_sold)
 	GameState.welcome_back = {"seconds_away": 3 * 3600 + 720.0, "sold": 2400, "earned": 12000.0, "capped": false}
 	main._show_welcome_back()
 	await get_tree().create_timer(0.2).timeout
-	_shot("3_welcome")
+	await _shot("3_welcome")
 	get_tree().quit()
 
 func _shot(name: String) -> void:

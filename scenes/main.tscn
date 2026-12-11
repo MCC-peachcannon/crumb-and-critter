@@ -15,78 +15,124 @@ script = ExtResource("1_main")
 texture = ExtResource("2_bg")
 centered = false
 
-[node name="Oven" type="Sprite2D" parent="."]
-position = Vector2(70, 230)
+[node name="StationLabels" type="Control" parent="."]
+modulate = Color(1, 1, 1, 0.75)
+layout_mode = 3
+mouse_filter = 2
+
+[node name="Mixing" type="Label" parent="StationLabels"]
+theme_override_colors/font_color = Color(0.6, 0.45, 0.2, 1)
+offset_left = 332.0
+offset_top = 176.0
+offset_right = 412.0
+offset_bottom = 188.0
+text = "Mixing"
+horizontal_alignment = 1
+
+[node name="Decor" type="Label" parent="StationLabels"]
+theme_override_colors/font_color = Color(0.6, 0.45, 0.2, 1)
+offset_left = 241.0
+offset_top = 130.0
+offset_right = 321.0
+offset_bottom = 142.0
+text = "Decor"
+horizontal_alignment = 1
+
+[node name="World" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Oven" type="Sprite2D" parent="World"]
+position = Vector2(317, 166)
 texture = ExtResource("3_oven")
-offset = Vector2(0, -24)
+centered = false
+offset = Vector2(0, -42)
 hframes = 3
 
-[node name="BarBack" type="ColorRect" parent="Oven"]
-offset_left = -16.0
-offset_top = -56.0
-offset_right = 16.0
-offset_bottom = -52.0
+[node name="BarBack" type="ColorRect" parent="World/Oven"]
+offset_left = 8.0
+offset_top = -52.0
+offset_right = 40.0
+offset_bottom = -48.0
+mouse_filter = 2
 color = Color(0.227, 0.141, 0.125, 1)
 
-[node name="BarFill" type="ColorRect" parent="Oven/BarBack"]
+[node name="BarFill" type="ColorRect" parent="World/Oven/BarBack"]
 offset_right = 32.0
 offset_bottom = 4.0
+mouse_filter = 2
 color = Color(0.949, 0.769, 0.392, 1)
 
-[node name="Baker" type="Sprite2D" parent="."]
-position = Vector2(114, 230)
+[node name="Baker" type="Sprite2D" parent="World"]
+position = Vector2(304, 152)
 texture = ExtResource("4_bear")
 offset = Vector2(0, -12)
 hframes = 4
 
-[node name="Zzz" type="Label" parent="Baker"]
+[node name="Zzz" type="Label" parent="World/Baker"]
 visible = false
-offset_left = 2.0
-offset_top = -32.0
-offset_right = 22.0
-offset_bottom = -20.0
+offset_left = 4.0
+offset_top = -36.0
+offset_right = 24.0
+offset_bottom = -24.0
 text = "z z"
 
-[node name="Counter" type="Sprite2D" parent="."]
-position = Vector2(250, 230)
+[node name="Counter" type="Sprite2D" parent="World"]
+position = Vector2(192, 160)
 texture = ExtResource("5_counter")
-offset = Vector2(0, -20)
+centered = false
+offset = Vector2(-16, -66)
 
-[node name="ShelfSlots" type="Node2D" parent="Counter"]
+[node name="ShelfSlots" type="Node2D" parent="World/Counter"]
 
-[node name="Slot1" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(-35, -46)
+[node name="Slot1" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(63, -62)
 texture = ExtResource("6_croissant")
 
-[node name="Slot2" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(-21, -46)
+[node name="Slot2" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(49, -55)
 texture = ExtResource("6_croissant")
 
-[node name="Slot3" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(-7, -46)
+[node name="Slot3" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(35, -48)
 texture = ExtResource("6_croissant")
 
-[node name="Slot4" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(7, -46)
+[node name="Slot4" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(21, -40)
 texture = ExtResource("6_croissant")
 
-[node name="Slot5" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(21, -46)
+[node name="Slot5" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(7, -33)
 texture = ExtResource("6_croissant")
 
-[node name="Slot6" type="Sprite2D" parent="Counter/ShelfSlots"]
-position = Vector2(35, -46)
+[node name="Slot6" type="Sprite2D" parent="World/Counter/ShelfSlots"]
+position = Vector2(-7, -26)
 texture = ExtResource("6_croissant")
 
-[node name="Customers" type="Node2D" parent="."]
+[node name="Customers" type="Node2D" parent="World"]
+y_sort_enabled = true
+
+[node name="BeltItems" type="Node2D" parent="."]
+z_index = 1
 
 [node name="Effects" type="Node2D" parent="."]
+z_index = 2
 
-[node name="CounterSpot" type="Marker2D" parent="."]
-position = Vector2(262, 246)
+[node name="Paths" type="Node2D" parent="."]
 
-[node name="StreetEnd" type="Marker2D" parent="."]
-position = Vector2(500, 246)
+[node name="Door" type="Marker2D" parent="Paths"]
+position = Vector2(90, 125)
+
+[node name="Turn" type="Marker2D" parent="Paths"]
+position = Vector2(144, 152)
+
+[node name="CounterSpot" type="Marker2D" parent="Paths"]
+position = Vector2(190, 121)
+
+[node name="BeltStart" type="Marker2D" parent="Paths"]
+position = Vector2(306, 171)
+
+[node name="BeltEnd" type="Marker2D" parent="Paths"]
+position = Vector2(235, 136)
 
 [node name="CustomerTimer" type="Timer" parent="."]
 
@@ -128,6 +174,9 @@ offset_left = 316.0
 offset_top = 52.0
 offset_right = 474.0
 offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.965, 0.91, 0.784, 1)
+theme_override_colors/font_outline_color = Color(0.227, 0.141, 0.125, 1)
+theme_override_constants/outline_size = 4
 text = "1 croissant every 6.0s"
 horizontal_alignment = 1
 
@@ -137,6 +186,8 @@ offset_top = 252.0
 offset_right = 200.0
 offset_bottom = 266.0
 theme_override_colors/font_color = Color(0.965, 0.91, 0.784, 1)
+theme_override_colors/font_outline_color = Color(0.227, 0.141, 0.125, 1)
+theme_override_constants/outline_size = 4
 text = "Click the oven to help bake!"
 
 [node name="ResetButton" type="Button" parent="HUD"]

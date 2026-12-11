@@ -1,20 +1,28 @@
 extends Node2D
 ## The bakery scene. It shows what GameState is doing: the oven, the baker,
-## the pastries on the counter, customers, coins and the upgrade button.
+## pastries riding the belt to the counter, customers, coins and the upgrade.
 ## Move things around in the 2D view of scenes/main.tscn; this script
-## finds them by name.
+## finds them by name. The little "+" markers (Door, Turn, CounterSpot,
+## BeltStart, BeltEnd) are the paths customers and pastries follow.
 
 const CustomerScene := preload("res://scenes/customer.tscn")
+const PastryTexture := preload("res://art/croissant.png")
+## How fast pastries ride the conveyor belt (pixels per second).
+const BELT_SPEED := 30.0
 
-@onready var oven: Sprite2D = $Oven
-@onready var oven_bar_fill: ColorRect = $Oven/BarBack/BarFill
-@onready var baker: Sprite2D = $Baker
-@onready var baker_zzz: Label = $Baker/Zzz
-@onready var shelf_slots: Node2D = $Counter/ShelfSlots
-@onready var customers: Node2D = $Customers
+@onready var oven: Sprite2D = $World/Oven
+@onready var oven_bar_fill: ColorRect = $World/Oven/BarBack/BarFill
+@onready var baker: Sprite2D = $World/Baker
+@onready var baker_zzz: Label = $World/Baker/Zzz
+@onready var shelf_slots: Node2D = $World/Counter/ShelfSlots
+@onready var customers: Node2D = $World/Customers
+@onready var belt_items: Node2D = $BeltItems
 @onready var effects: Node2D = $Effects
-@onready var counter_spot: Marker2D = $CounterSpot
-@onready var street_end: Marker2D = $StreetEnd
+@onready var door: Marker2D = $Paths/Door
+@onready var turn: Marker2D = $Paths/Turn
+@onready var counter_spot: Marker2D = $Paths/CounterSpot
+@onready var belt_start: Marker2D = $Paths/BeltStart
+@onready var belt_end: Marker2D = $Paths/BeltEnd
 @onready var customer_timer: Timer = $CustomerTimer
 
 @onready var coin_label: Label = $HUD/CoinBox/HBox/CoinLabel
@@ -29,6 +37,8 @@ const CustomerScene := preload("res://scenes/customer.tscn")
 var _anim_time := 0.0
 ## Customers walking in who will buy a pastry when they arrive.
 var _customers_on_the_way := 0
+## Pastries riding the belt (already baked, not on the counter yet).
+var _on_belt := 0
 var _times_helped := 0
 
 
@@ -40,6 +50,7 @@ func _ready() -> void:
 
 	GameState.coins_changed.connect(func(_c): _refresh_hud())
 	GameState.stock_changed.connect(func(_s): _refresh_shelf())
+	GameState.pastry_baked.connect(_send_pastry_down_belt)
 	GameState.oven_level_changed.connect(func(_l): _refresh_hud())
 	upgrade_button.pressed.connect(_on_upgrade_pressed)
 	reset_button.pressed.connect(_on_reset_pressed)
@@ -76,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _help_out() -> void:
 	if GameState.is_shelf_full():
-		_float_text("Counter full!", oven.position + Vector2(0, -60))
+		_float_text("Counter full!", oven.position + Vector2(24, -56))
 		return
 	GameState.help_out()
 	_times_helped += 1
@@ -91,15 +102,16 @@ func _help_out() -> void:
 # --- Customers --------------------------------------------------------------
 
 func _on_customer_timer() -> void:
-	# Only send someone in if there is a pastry left for them.
-	if GameState.stock - _customers_on_the_way <= 0:
+	# Only send someone in if there is a pastry on the counter for them.
+	if _on_counter() - _customers_on_the_way <= 0:
 		return
 	_customers_on_the_way += 1
 	var c: Sprite2D = CustomerScene.instantiate()
 	customers.add_child(c)
-	c.position.y = counter_spot.position.y
-	var stop_x := counter_spot.position.x + randf_range(-12.0, 12.0)
-	c.start(street_end.position.x, stop_x, GameState.balance.customer_walk_speed)
+	# Stand at a slightly different spot along the counter each time.
+	var wiggle := Vector2(16, -8) * randf_range(-1.0, 1.0)
+	var path: Array[Vector2] = [door.position, turn.position, counter_spot.position + wiggle]
+	c.start(path, GameState.balance.customer_walk_speed)
 	c.reached_counter.connect(_on_customer_reached_counter)
 
 
@@ -120,15 +132,40 @@ func _refresh_hud() -> void:
 	info_label.text = "1 %s every %.1fs" % [b.pastry_name.to_lower(), GameState.bake_time()]
 
 
+## Pastries actually sitting on the counter (not still on the belt).
+func _on_counter() -> int:
+	return maxi(GameState.stock - _on_belt, 0)
+
+
 func _refresh_shelf() -> void:
 	var slots := shelf_slots.get_children()
 	for i in slots.size():
-		slots[i].visible = i < GameState.stock
+		slots[i].visible = i < _on_counter()
+
+
+func _send_pastry_down_belt() -> void:
+	_on_belt += 1
+	_refresh_shelf()
+	var p := Sprite2D.new()
+	p.texture = PastryTexture
+	p.offset = Vector2(0, -6)
+	p.position = belt_start.position
+	belt_items.add_child(p)
+	var seconds := belt_start.position.distance_to(belt_end.position) / BELT_SPEED
+	var t := create_tween()
+	t.tween_property(p, "position", belt_end.position, seconds)
+	t.tween_callback(_pastry_reached_counter.bind(p))
+
+
+func _pastry_reached_counter(p: Sprite2D) -> void:
+	p.queue_free()
+	_on_belt = maxi(_on_belt - 1, 0)
+	_refresh_shelf()
 
 
 func _on_upgrade_pressed() -> void:
 	if GameState.buy_upgrade():
-		_float_text("Faster!", oven.position + Vector2(0, -60), Color(1.0, 0.6, 0.3))
+		_float_text("Faster!", oven.position + Vector2(24, -56), Color(1.0, 0.6, 0.3))
 
 
 func _on_reset_pressed() -> void:
@@ -138,6 +175,9 @@ func _on_reset_pressed() -> void:
 		get_tree().create_timer(2.5).timeout.connect(func(): reset_button.text = "Reset")
 		return
 	reset_button.text = "Reset"
+	for p in belt_items.get_children():
+		p.queue_free()
+	_on_belt = 0
 	GameState.reset_game()
 	_times_helped = 0
 	hint_label.text = "Click the oven to help bake!"

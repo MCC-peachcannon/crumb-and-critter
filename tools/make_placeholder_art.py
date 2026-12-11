@@ -50,102 +50,252 @@ def save(img, name):
     print("wrote", name, img.size)
 
 
+# --- Isometric ("2D that looks 3D") helpers -------------------------------
+# The floor is a grid of diamond tiles, 32 x 16 pixels each. A spot on the
+# floor is written as (gx, gy): gx runs down-right, gy runs down-left.
+# The back corner of the room, (0, 0), is at the top middle of the screen.
+TILE_W, TILE_H = 32, 16
+ORIGIN = (240, 40)
+ROOM = 14            # the room is 14 x 14 tiles
+SHOP_DEPTH = 6       # gx 0..6 is the shop, gx 6..14 is the kitchen
+WALL_H = 56
+
+# Where each object stands on the floor (also used to build the scene).
+LAYOUT = {
+    "door": (0.0, 9.2, 0.0, 10.8),          # on the left wall, gy from..to
+    "counter": (5.0, 4.0, 6.0, 9.0, 18),    # gx0, gy0, gx1, gy1, height
+    "belt": (6.0, 6.0, 13.8, 7.0, 6),
+    "oven": (10.3, 4.0, 11.8, 5.5, 30),
+    "mixing_spot": (12.3, 4.0, 13.7, 5.5),
+    "decorating_spot": (6.8, 4.0, 8.4, 5.5),
+}
+
+
+def iso(gx, gy, h=0.0):
+    """Screen position of floor spot (gx, gy), raised h pixels."""
+    return (ORIGIN[0] + (gx - gy) * TILE_W / 2,
+            ORIGIN[1] + (gx + gy) * TILE_H / 2 - h)
+
+
+def ipoly(*pts):
+    return [tuple(round(v) for v in p) for p in pts]
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c[:3])
+
+
+def iso_box(d, gx0, gy0, gx1, gy1, h, top, left, right, outline=OUT):
+    """A box on the floor. 'left' is the face looking down-left (+gy side),
+    'right' the face looking down-right (+gx side)."""
+    a, b = iso(gx0, gy1), iso(gx1, gy1)
+    c = iso(gx1, gy0)
+    # +gy face
+    d.polygon(ipoly(a, b, iso(gx1, gy1, h), iso(gx0, gy1, h)), fill=left, outline=outline)
+    # +gx face
+    d.polygon(ipoly(b, c, iso(gx1, gy0, h), iso(gx1, gy1, h)), fill=right, outline=outline)
+    # top
+    d.polygon(ipoly(iso(gx0, gy0, h), iso(gx1, gy0, h), iso(gx1, gy1, h), iso(gx0, gy1, h)),
+              fill=top, outline=outline)
+
+
+def wall_quad(gx0, gy0, gx1, gy1, z0, z1):
+    return ipoly(iso(gx0, gy0, z0), iso(gx1, gy1, z0), iso(gx1, gy1, z1), iso(gx0, gy0, z1))
+
+
+def dashed_diamond(d, gx0, gy0, gx1, gy1, col):
+    pts = [iso(gx0, gy0), iso(gx1, gy0), iso(gx1, gy1), iso(gx0, gy1), iso(gx0, gy0)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = int(max(abs(x1 - x0), abs(y1 - y0)))
+        for i in range(n):
+            if (i // 4) % 2 == 0:
+                t = i / n
+                x, y = round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t)
+                rect(d, x, y, x + 1, y, col)
+
+
+def crop_object(img, name, anchor):
+    """Saves just the drawn part of a full-screen layer. Returns the offset
+    (top-left corner relative to the anchor) for the scene file."""
+    box = img.getbbox()
+    part = img.crop(box)
+    save(part, name)
+    return (box[0] - round(anchor[0]), box[1] - round(anchor[1])), part.size
+
+
+KITCHEN_FLOOR = (240, 238, 232)
+KITCHEN_GRID = (176, 214, 232)
+WOOD_A = (196, 132, 84)
+WOOD_B = (184, 122, 76)
+STEEL = (120, 140, 156)
+STEEL2 = (92, 110, 124)
+BELT = (70, 76, 86)
+
+
 def background():
     W, H = 480, 270
-    img = Image.new("RGBA", (W, H), CREAM)
+    img = Image.new("RGBA", (W, H), (74, 48, 40, 255))
     d = ImageDraw.Draw(img)
-    FLOOR = 230
-    # ceiling beam
-    rect(d, 0, 0, W - 1, 15, DARK)
-    rect(d, 0, 16, W - 1, 17, OUT)
-    # kitchen wall: cream tiles
-    rect(d, 0, 18, 199, FLOOR - 1, CREAM2)
-    for y in range(18, FLOOR, 12):
-        d.line((0, y, 199, y), fill=(220, 198, 160))
-    for y in range(18, FLOOR, 12):
-        off = 0 if ((y - 18) // 12) % 2 == 0 else 6
-        for x in range(off, 200, 12):
-            d.line((x, y, x, min(y + 11, FLOOR - 1)), fill=(220, 198, 160))
-    # shop wall: striped wallpaper
-    rect(d, 200, 18, W - 1, FLOOR - 1, CREAM)
-    for x in range(204, W, 16):
-        rect(d, x, 18, x + 5, FLOOR - 1, PINK2)
-    # divider post between kitchen and shop
-    rect(d, 196, 18, 203, FLOOR - 1, TOAST)
-    rect(d, 196, 18, 196, FLOOR - 1, OUT)
-    rect(d, 203, 18, 203, FLOOR - 1, OUT)
-    # wainscot on shop wall
-    rect(d, 204, 196, W - 1, FLOOR - 1, TOAST)
-    rect(d, 204, 196, W - 1, 197, DARK)
-    # kitchen shelf with jars
-    rect(d, 16, 90, 180, 93, TOAST)
-    rect(d, 16, 94, 180, 94, OUT)
-    for i, col in enumerate([BUTTER, PINK, CREAM, GOLD, SKY, PINK, BUTTER]):
-        x = 24 + i * 22
-        rect(d, x, 76, x + 11, 89, col)
-        rect(d, x, 76, x + 11, 76, OUT)
-        rect(d, x + 1, 73, x + 10, 75, DARK)
-        d.rectangle((x, 73, x + 11, 89), outline=OUT)
-    # hanging lamp in the shop
-    d.line((330, 18, 330, 40), fill=OUT)
-    d.polygon([(320, 48), (340, 48), (334, 40), (326, 40)], fill=BUTTER, outline=OUT)
-    # window in the shop
-    wx, wy = 300, 70
-    rect(d, wx - 3, wy - 3, wx + 63, wy + 53, DARK)
-    rect(d, wx, wy, wx + 60, wy + 50, SKY)
-    rect(d, wx + 29, wy, wx + 31, wy + 50, DARK)
-    rect(d, wx, wy + 24, wx + 60, wy + 26, DARK)
-    rect(d, wx + 6, wy + 6, wx + 14, wy + 9, WHITE)  # cloud
-    rect(d, wx + 38, wy + 32, wx + 50, wy + 35, WHITE)
-    rect(d, wx - 6, wy + 54, wx + 66, wy + 57, TOAST)  # sill
-    # door on the right
-    dx0, dy0, dx1 = 434, 140, 474
-    rect(d, dx0 - 3, dy0 - 3, dx1 + 3, FLOOR - 1, DARK)
-    rect(d, dx0, dy0, dx1, FLOOR - 1, GOLD)
-    rect(d, dx0 + 6, dy0 + 6, dx1 - 6, dy0 + 30, SKY)
-    rect(d, dx0 + 6, dy0 + 40, dx1 - 6, FLOOR - 10, TOAST)
-    rect(d, dx0 + 4, dy0 + 50, dx0 + 6, dy0 + 54, OUT)  # knob
-    # wooden floor
-    rect(d, 0, FLOOR, W - 1, H - 1, TOAST)
-    rect(d, 0, FLOOR, W - 1, FLOOR + 1, OUT)
-    for y in range(FLOOR + 10, H, 10):
-        d.line((0, y, W - 1, y), fill=DARK)
-    for row, y in enumerate(range(FLOOR + 2, H, 10)):
-        for x in range((row % 2) * 30, W, 60):
-            d.line((x, y, x, min(y + 7, H - 1)), fill=DARK)
+
+    # floor tiles
+    for gx in range(ROOM + 10):
+        for gy in range(ROOM + 10):
+            shop = gx < SHOP_DEPTH
+            col = (WOOD_A if (gx + gy) % 2 else WOOD_B) if shop else KITCHEN_FLOOR
+            d.polygon(ipoly(iso(gx, gy), iso(gx + 1, gy), iso(gx + 1, gy + 1), iso(gx, gy + 1)), fill=col)
+    # kitchen grid lines (light blue, like tape on a factory floor)
+    for gx in range(SHOP_DEPTH, ROOM + 11):
+        d.line(ipoly(iso(gx, 0), iso(gx, ROOM + 10)), fill=KITCHEN_GRID)
+    for gy in range(0, ROOM + 11):
+        d.line(ipoly(iso(SHOP_DEPTH, gy), iso(ROOM + 10, gy)), fill=KITCHEN_GRID)
+    # plank seams in the shop
+    for gy in range(0, ROOM + 11):
+        d.line(ipoly(iso(0, gy), iso(SHOP_DEPTH, gy)), fill=TOAST)
+    # edge between shop and kitchen floor
+    d.line(ipoly(iso(SHOP_DEPTH, 0), iso(SHOP_DEPTH, ROOM + 10)), fill=DARK)
+
+    # left wall (shop): striped wallpaper with wood wainscot
+    left_wall = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lw = ImageDraw.Draw(left_wall)
+    lw.polygon(wall_quad(0, 0, 0, ROOM + 4, 0, WALL_H), fill=CREAM)
+    mask = left_wall.split()[3]
+    stripes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(stripes)
+    for x in range(0, 240, 12):
+        rect(sd, x, 0, x + 4, H, PINK2)
+    left_wall.paste(stripes, (0, 0), Image.composite(stripes, Image.new("RGBA", (W, H)), mask).split()[3])
+    lw.polygon(wall_quad(0, 0, 0, ROOM + 4, 0, 14), fill=TOAST)
+    lw.line(ipoly(iso(0, 0, 14), iso(0, ROOM + 4, 14)), fill=DARK)
+    img.alpha_composite(left_wall)
+
+    # back wall: shop part (wallpaper) + kitchen part (tiles)
+    back = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(back)
+    bd.polygon(wall_quad(0, 0, SHOP_DEPTH, 0, 0, WALL_H), fill=CREAM)
+    for gx in [i * 0.5 for i in range(SHOP_DEPTH * 2)]:
+        if int(gx * 2) % 2 == 0:
+            bd.polygon(wall_quad(gx, 0, gx + 0.18, 0, 14, WALL_H), fill=PINK2)
+    bd.polygon(wall_quad(0, 0, SHOP_DEPTH, 0, 0, 14), fill=TOAST)
+    bd.polygon(wall_quad(SHOP_DEPTH, 0, ROOM + 6, 0, 0, WALL_H), fill=CREAM2)
+    for z in range(8, WALL_H, 8):  # tile rows
+        bd.line(ipoly(iso(SHOP_DEPTH, 0, z), iso(ROOM + 6, 0, z)), fill=(220, 198, 160))
+    for gx in [SHOP_DEPTH + i * 0.5 for i in range((ROOM + 6 - SHOP_DEPTH) * 2)]:
+        bd.line(ipoly(iso(gx, 0, 0), iso(gx, 0, WALL_H)), fill=(220, 198, 160))
+    img.alpha_composite(back)
+    d = ImageDraw.Draw(img)
+    # post where shop meets kitchen
+    d.polygon(wall_quad(SHOP_DEPTH - 0.12, 0, SHOP_DEPTH + 0.12, 0, 0, WALL_H), fill=TOAST, outline=OUT)
+    # wall tops and the corner
+    d.line(ipoly(iso(0, 0, WALL_H), iso(0, ROOM + 4, WALL_H)), fill=OUT)
+    d.line(ipoly(iso(0, 0, WALL_H), iso(ROOM + 6, 0, WALL_H)), fill=OUT)
+    d.line(ipoly(iso(0, 0, 0), iso(0, 0, WALL_H)), fill=DARK)
+    d.line(ipoly(iso(0, 0), iso(0, ROOM + 10)), fill=OUT)
+    d.line(ipoly(iso(0, 0), iso(ROOM + 6, 0)), fill=OUT)
+
+    # shop: window on the left wall
+    d.polygon(wall_quad(0, 3.0, 0, 6.0, 20, 46), fill=DARK)
+    d.polygon(wall_quad(0, 3.15, 0, 5.85, 22, 44), fill=SKY)
+    d.line(ipoly(iso(0, 4.5, 22), iso(0, 4.5, 44)), fill=DARK)
+    d.line(ipoly(iso(0, 3.15, 33), iso(0, 5.85, 33)), fill=DARK)
+    d.polygon(wall_quad(0, 3.6, 0, 4.0, 38, 40), fill=WHITE)  # cloud
+    d.polygon(wall_quad(0, 2.8, 0, 6.2, 18, 20), fill=TOAST)  # sill
+    # shop: door on the left wall
+    _, gy0, _, gy1 = LAYOUT["door"]
+    d.polygon(wall_quad(0, gy0 - 0.15, 0, gy1 + 0.15, 0, 44), fill=DARK)
+    d.polygon(wall_quad(0, gy0, 0, gy1, 0, 41), fill=GOLD)
+    d.polygon(wall_quad(0, gy0 + 0.25, 0, gy1 - 0.25, 24, 37), fill=SKY)
+    kx, ky = iso(0, gy1 - 0.3, 18)
+    rect(d, round(kx), round(ky), round(kx) + 1, round(ky) + 1, OUT)
+    # doormat
+    d.polygon(ipoly(iso(0.1, gy0), iso(1.1, gy0), iso(1.1, gy1), iso(0.1, gy1)), fill=PINK)
+    # shop: menu board on the back wall
+    d.polygon(wall_quad(1.5, 0, 4.5, 0, 22, 46), fill=DARK)
+    d.polygon(wall_quad(1.7, 0, 4.3, 0, 24, 44), fill=(60, 74, 66))
+    for z in (38, 32, 27):
+        d.line(ipoly(iso(2.0, 0, z), iso(3.6 if z != 32 else 4.0, 0, z)), fill=CREAM)
+    # shop: a little round table with a plant
+    tx, ty = iso(2.2, 12.2)
+    d.ellipse((tx - 12, ty - 20, tx + 12, ty - 12), fill=GOLD, outline=OUT)
+    rect(d, round(tx) - 1, round(ty) - 12, round(tx) + 1, round(ty), DARK)
+    d.ellipse((tx - 6, ty - 2, tx + 6, ty + 2), fill=DARK)
+    d.ellipse((tx - 4, ty - 27, tx + 4, ty - 19), fill=(110, 150, 90), outline=OUT)
+    rect(d, round(tx) - 2, round(ty) - 20, round(tx) + 2, round(ty) - 16, BRICK)
+
+    # kitchen: shelf with jars on the back wall
+    d.polygon(wall_quad(7.5, 0, 13.5, 0, 30, 33), fill=TOAST, outline=OUT)
+    for i, col in enumerate([BUTTER, PINK, CREAM, GOLD, SKY, PINK, BUTTER, CREAM]):
+        gx = 7.8 + i * 0.7
+        d.polygon(wall_quad(gx, 0, gx + 0.4, 0, 33, 44), fill=col, outline=OUT)
+        d.polygon(wall_quad(gx, 0, gx + 0.4, 0, 44, 46), fill=DARK)
+
+    # kitchen: taped spots where future stations will go
+    for key in ("mixing_spot", "decorating_spot"):
+        dashed_diamond(d, *LAYOUT[key], BUTTER)
+
+    # kitchen: conveyor belt from the stations to the shop counter
+    gx0, gy0, gx1, gy1, bh = LAYOUT["belt"]
+    for gx in (gx0 + 0.6, (gx0 + gx1) / 2, gx1 - 0.4):  # legs
+        lx, ly = iso(gx, gy1 - 0.1)
+        rect(d, round(lx), round(ly) - 2, round(lx) + 1, round(ly), STEEL2)
+    belt = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bdr = ImageDraw.Draw(belt)
+    iso_box(bdr, gx0, gy0, gx1, gy1, bh, BELT, STEEL, STEEL2)
+    for i in range(int((gx1 - gx0) * 3)):  # slats across the belt
+        gx = gx0 + 0.15 + i / 3
+        bdr.line(ipoly(iso(gx, gy0 + 0.08, bh), iso(gx, gy1 - 0.08, bh)), fill=(90, 98, 110))
+    img.alpha_composite(belt)
+
     save(img, "background.png")
 
 
+def counter():
+    gx0, gy0, gx1, gy1, h = LAYOUT["counter"]
+    layer = Image.new("RGBA", (480, 270), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    iso_box(d, gx0, gy0, gx1, gy1, h, (232, 220, 196), GOLD, TOAST)
+    # glass front on the shop-facing... and panels on the kitchen side
+    d.polygon(wall_quad(gx1, gy0 + 0.3, gx1, gy1 - 0.3, 5, 13), fill=SKY, outline=OUT)
+    d.polygon(wall_quad(gx0 + 0.1, gy1, gx1 - 0.1, gy1, 4, 14), fill=GOLD, outline=DARK)
+    # tray along the top
+    d.polygon(ipoly(iso(gx0 + 0.15, gy0 + 0.15, h), iso(gx1 - 0.15, gy0 + 0.15, h),
+                    iso(gx1 - 0.15, gy1 - 0.15, h), iso(gx0 + 0.15, gy1 - 0.15, h)), fill=WHITE, outline=CREAM2)
+    anchor = iso(gx1, gy1)
+    return crop_object(layer, "counter.png", anchor)
+
+
 def oven():
-    """3 frames of 48x48: cold, fire A, fire B."""
-    img = Image.new("RGBA", (48 * 3, 48), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
+    gx0, gy0, gx1, gy1, h = LAYOUT["oven"]
+    frames = []
     for f in range(3):
-        ox = f * 48
-        # brick dome
-        d.ellipse((ox + 2, 2, ox + 45, 60), fill=BRICK, outline=OUT)
-        rect(d, ox + 2, 30, ox + 45, 47, BRICK)
-        d.line((ox + 2, 30, ox + 2, 47), fill=OUT)
-        d.line((ox + 45, 30, ox + 45, 47), fill=OUT)
-        d.line((ox + 2, 47, ox + 45, 47), fill=OUT)
-        # brick lines
-        for y in range(10, 46, 7):
-            for x in range(ox + 3, ox + 45):
-                if img.getpixel((x, y))[:3] == BRICK:
-                    px(d, x, y, BRICK2)
-        # mouth
-        d.ellipse((ox + 12, 22, ox + 35, 52), fill=OUT)
-        rect(d, ox + 12, 37, ox + 35, 44, OUT)
-        rect(d, ox + 8, 44, ox + 39, 47, GREY)
-        if f > 0:
-            flick = f == 1
-            d.ellipse((ox + 15, 32 if flick else 34, ox + 32, 44), fill=FIRE1)
-            d.ellipse((ox + (19 if flick else 18), 36, ox + 28, 44), fill=FIRE2)
-            px(d, ox + 23, 31 if flick else 33, FIRE2)
+        layer = Image.new("RGBA", (480, 270), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        iso_box(d, gx0, gy0, gx1, gy1, h, (196, 96, 72), BRICK, BRICK2)
+        # brick lines on both faces
+        for z in range(6, h, 6):
+            d.line(ipoly(iso(gx0, gy1, z), iso(gx1, gy1, z)), fill=BRICK2)
+            d.line(ipoly(iso(gx1, gy1, z), iso(gx1, gy0, z)), fill=(120, 52, 40))
         # chimney
-        rect(d, ox + 30, 0, ox + 37, 6, BRICK2)
-        d.rectangle((ox + 30, 0, ox + 37, 6), outline=OUT)
-    save(img, "oven.png")
+        cx0, cy0 = gx0 + 1.0, gy0 + 0.15
+        iso_box(d, cx0, cy0, cx0 + 0.35, cy0 + 0.35, h + 7, GREY, (150, 140, 136), (110, 100, 98))
+        # oven mouth on the face looking at the belt
+        d.polygon(wall_quad(gx0 + 0.35, gy1, gx1 - 0.35, gy1, 5, 20), fill=OUT)
+        if f > 0:
+            hi = 13 if f == 1 else 11
+            d.polygon(wall_quad(gx0 + 0.45, gy1, gx1 - 0.45, gy1, 6, hi), fill=FIRE1)
+            d.polygon(wall_quad(gx0 + 0.6, gy1, gx1 - 0.6, gy1, 6, hi - 4), fill=FIRE2)
+        d.polygon(wall_quad(gx0 + 0.25, gy1, gx1 - 0.25, gy1, 3, 5), fill=GREY, outline=OUT)
+        frames.append(layer)
+    box = frames[0].getbbox()
+    for fr in frames[1:]:
+        b = fr.getbbox()
+        box = (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    w, hgt = box[2] - box[0], box[3] - box[1]
+    strip = Image.new("RGBA", (w * 3, hgt), (0, 0, 0, 0))
+    for i, fr in enumerate(frames):
+        strip.alpha_composite(fr.crop(box), (i * w, 0))
+    save(strip, "oven.png")
+    anchor = iso(gx0, gy1)
+    return (box[0] - round(anchor[0]), box[1] - round(anchor[1])), (w, hgt)
 
 
 def bear():
@@ -212,7 +362,7 @@ def mouse():
     save(img, "customer_mouse.png")
 
 
-def croissant(size=16):
+def croissant():
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.ellipse((1, 5, 14, 13), fill=GOLD, outline=OUT)
@@ -221,23 +371,6 @@ def croissant(size=16):
         d.line((x, 6, x + 1, 11), fill=TOAST)
     px(d, 6, 5, WHITE)
     return img
-
-
-def counter():
-    """96x40 display counter."""
-    img = Image.new("RGBA", (96, 40), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    rect(d, 0, 0, 95, 5, DARK)  # top
-    d.rectangle((0, 0, 95, 5), outline=OUT)
-    rect(d, 2, 6, 93, 39, GOLD)
-    d.rectangle((2, 6, 93, 39), outline=OUT)
-    rect(d, 6, 10, 89, 22, SKY)  # glass
-    d.rectangle((6, 10, 89, 22), outline=OUT)
-    px(d, 9, 12, WHITE)
-    px(d, 10, 13, WHITE)
-    for x in range(10, 90, 16):  # panels
-        d.rectangle((x - 2, 26, x + 10, 35), outline=TOAST)
-    save(img, "counter.png")
 
 
 def coin():
@@ -275,16 +408,19 @@ def ui_panel():
 def main():
     ART.mkdir(exist_ok=True)
     background()
-    oven()
+    layout = {"oven": oven(), "counter": counter()}
     bear()
     mouse()
     save(croissant(), "croissant.png")
-    counter()
     coin()
     ui_panel()
     big = croissant().resize((64, 64), Image.NEAREST)
     big.save(ART.parent / "icon.png")
     print("wrote icon.png")
+    splash = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+    splash.alpha_composite(croissant().resize((96, 96), Image.NEAREST), (32, 32))
+    save(splash, "splash.png")
+    print("sprite offsets (top-left relative to where it stands):", layout)
 
 
 if __name__ == "__main__":
