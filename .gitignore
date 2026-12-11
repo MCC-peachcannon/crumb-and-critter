@@ -3,3 +3,4 @@
 # Exported games
 build/
 *.tmp
+__pycache__/
